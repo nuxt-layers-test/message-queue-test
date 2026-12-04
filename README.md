@@ -1,6 +1,6 @@
 # Message Queue independent acceptance
 
-Local-only independent consumer host, derived selectively from application-test-template baseline 6c4b4984c97b001a341e0a245e59d68f3568512e. Message Queue pinned to 85f04bf7453e21247cfed359b4ea2c11d6678209. No Temporal Gateway, Logging or Audit implementation dependency.
+Local-only independent consumer host, derived selectively from application-test-template baseline 6c4b4984c97b001a341e0a245e59d68f3568512e. Message Queue pinned to e87bffd24001a45f092240934a37247a94c673d2. No Temporal Gateway, Logging or Audit implementation dependency.
 
 ## Local setup
 
@@ -38,11 +38,11 @@ pnpm test:http
 pnpm test:browser
 ```
 
-Browser runs use Chromium with PLAYWRIGHT_BROWSERS_PATH=0. The app is bound to 127.0.0.1:3108 and protects local APIs with generated operator and reader credentials. The browser test runner supplies these in HTTP headers; do not expose them in URLs, commits or logs. Opening the page in an ordinary browser without an authorised header will show access denied. The .env.mq-test file is ignored by Git.
+Browser runs use Chromium with PLAYWRIGHT_BROWSERS_PATH=0. The app is bound to 127.0.0.1:3108 and protects local APIs with generated operator and reader credentials. The browser test runner supplies these in HTTP headers; do not expose them in URLs, commits or logs. Normal browsers can select a local synthetic role using the sign-in page; direct unauthorised requests remain denied. The .env.mq-test file is ignored by Git.
 
 ## Interactive visual inspection
 
-With `pnpm dev` running, use a second terminal:
+With `pnpm dev` running, open http://127.0.0.1:3108 in your normal browser, select Local sign-in, choose Operator or Reader and select your preferred appearance. Sessions are opaque HttpOnly, same-site cookies and are available only in the loopback development host. Sign out revokes the cookie session. No real IAM or production authentication is implied. The optional Playwright headed launcher remains available in a second terminal:
 
 ```powershell
 pnpm dev:browser:install
@@ -51,7 +51,7 @@ pnpm dev:browser operator light
 pnpm dev:browser reader dark
 ```
 
-The full headed Chromium build is required in addition to the headless shell. The launcher attaches fixture credentials only to same-origin local API requests; it does not put tokens into the URL or page storage. An unauthorised session does not render the operational component. Reader sessions omit control callbacks. Server-side authorisation remains mandatory.
+The full headed Chromium build is required only for the optional Playwright launcher. The launcher attaches fixture credentials only to same-origin local API requests; it does not put tokens into the URL or page storage. An unauthorised session does not render the operational component. Reader sessions omit control callbacks. Server-side authorisation remains mandatory.
 
 ## Evidence boundary
 
