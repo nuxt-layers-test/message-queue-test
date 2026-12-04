@@ -1,0 +1,42 @@
+{
+  "name": "message-queue-test",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": "26.14.0",
+    "pnpm": "12.25.1"
+  },
+  "scripts": {
+    "dev": "nuxt dev --host 127.0.0.1 --port 3108",
+    "build": "nuxt build",
+    "typecheck": "nuxt typecheck",
+    "postinstall": "nuxt prepare",
+    "test:headless": "tsx --test tests/headless.test.ts",
+    "test:postgres": "tsx --test tests/postgres.test.ts",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "test:http": "node --test tests/http.test.mjs",
+    "test:browser": "node scripts/browser.mjs",
+    "test:browser:install": "node scripts/browser.mjs install"
+  },
+  "dependencies": {
+    "@nuxt-layers/message-queue": "github:nuxt-layers/message-queue#85f04bf7453e21247cfed359b4ea2c11d6678209",
+    "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#33c17c1d6457ccf5a1e1d32aaac0766c54c993a9",
+    "@nuxt-layers/error-normalisation": "github:nuxt-layers/error-normalisation#0f9b3c3eb33f63113232e470ea3c896a07037191",
+    "nuxt": "4.7.1",
+    "vue": "3.5.46",
+    "vue-router": "5.6.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/pg": "^8.23.1",
+    "typescript": "6.0.3",
+    "vue-tsc": "3.3.14",
+    "tsx": "4.23.15",
+    "@playwright/test": "1.65.1",
+    "@axe-core/playwright": "4.10.2"
+  }
+}
