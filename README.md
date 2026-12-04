@@ -40,6 +40,19 @@ pnpm test:browser
 
 Browser runs use Chromium with PLAYWRIGHT_BROWSERS_PATH=0. The app is bound to 127.0.0.1:3108 and protects local APIs with generated operator and reader credentials. The browser test runner supplies these in HTTP headers; do not expose them in URLs, commits or logs. Opening the page in an ordinary browser without an authorised header will show access denied. The .env.mq-test file is ignored by Git.
 
+## Interactive visual inspection
+
+With `pnpm dev` running, use a second terminal:
+
+```powershell
+pnpm dev:browser:install
+pnpm dev:browser operator light
+# Or launch a separate reader or dark-mode session:
+pnpm dev:browser reader dark
+```
+
+The full headed Chromium build is required in addition to the headless shell. The launcher attaches fixture credentials only to same-origin local API requests; it does not put tokens into the URL or page storage. An unauthorised session does not render the operational component. Reader sessions omit control callbacks. Server-side authorisation remains mandatory.
+
 ## Evidence boundary
 
 Source business data/outbox and both consumers have separate database identities and schemas. The independent database test verifies actual committed effects, source rollback, interrupted checkpoint reconciliation, two independent delivery acknowledgements and cross-owner denial. HTTP/browser tests exercise the artefact-owned presentation and server permissions. The current local Clock and identity fixtures are explicitly synthetic, not evidence of actual Clock/IAM conformance. No production deployment or security certification.
