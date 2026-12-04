@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Operations from '@nuxt-layers/message-queue/operator'
+import { MessageQueueOperations as Operations } from '#components'
 type Kind='health'|'subscriptions'|'deliveries'|'attempts'|'custody'|'controls'|'administration'
 type Result={state:string;items?:readonly Record<string,unknown>[];observedAt?:{instant:string};nextCursor?:string|null}
 async function load(kind:Kind,cursor:string|null):Promise<Result>{
