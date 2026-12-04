@@ -28,3 +28,24 @@ test('responsive operations remain navigable',async({page})=>{
  await expect(page.getByRole('status').filter({hasText:/Page loaded|No records in this scope/})).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test('anonymous session cannot open privileged registration',async({page,context})=>{
+ await context.setExtraHTTPHeaders({})
+ await page.goto('/')
+ await expect(page.getByRole('status').filter({hasText:'Access denied'})).toBeVisible()
+ await expect(page.getByRole('button',{name:'Register subscription'})).toHaveCount(0)
+ await expect(page.getByRole('button',{name:'Administration',exact:true})).toHaveCount(0)
+})
+test('reader sees history but not protected controls',async({page,context})=>{
+ const token=process.env.MQ_TEST_READER_TOKEN
+ if(!token||!/^[a-f0-9]{64}$/.test(token))throw Error('Reader fixture token required')
+ await context.setExtraHTTPHeaders({authorization:'Bearer '+token})
+ await page.goto('/')
+ await expect(page.getByRole('button',{name:'Subscriptions',exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'Subscriptions',exact:true}).click()
+ await expect(page.getByRole('status').filter({hasText:/Page loaded|No records in this scope/})).toBeVisible()
+ await expect(page.getByRole('button',{name:'Register subscription'})).toHaveCount(0)
+ await page.getByRole('button',{name:'Administration',exact:true}).click()
+ await expect(page.getByRole('status').filter({hasText:/Page loaded|No records in this scope/})).toBeVisible()
+ await expect(page.getByRole('button',{name:/Review pause|Review resume/})).toHaveCount(0)
+})
