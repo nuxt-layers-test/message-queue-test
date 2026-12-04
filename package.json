@@ -10,7 +10,7 @@
     "pnpm": "12.25.1"
   },
   "scripts": {
-    "dev": "nuxt dev --host 127.0.0.1 --port 3108",
+    "dev": "node scripts/init-session.mjs && nuxt dev --dotenv .env.mq-test --host 127.0.0.1 --port 3108",
     "build": "nuxt build",
     "typecheck": "nuxt typecheck",
     "postinstall": "nuxt prepare",
@@ -19,7 +19,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "test:http": "node --test tests/http.test.mjs",
     "test:browser": "node scripts/browser.mjs",
-    "test:browser:install": "node scripts/browser.mjs install"
+    "test:browser:install": "node scripts/browser.mjs install",
+    "dev:session": "node scripts/init-session.mjs"
   },
   "dependencies": {
     "@nuxt-layers/message-queue": "github:nuxt-layers/message-queue#85f04bf7453e21247cfed359b4ea2c11d6678209",
