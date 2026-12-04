@@ -22,3 +22,35 @@ test('reader cannot mutate; cross-origin mutation denied',async()=>{
 test('browser cannot inject tenant or actor claims',async()=>{
  const res=await fetch(base+'/api/mq/control',{method:'POST',headers:{...headers,origin:base,'content-type':'application/json'},body:JSON.stringify({action:'replay',tenantId:'foreign'})});assert.equal(res.status,400)
 })
+
+test('overview returns scoped aggregate and does not claim provider health',async()=>{
+ const res=await fetch(base+'/api/mq/history?kind=overview',{headers})
+ assert.equal(res.status,200)
+ const body=await res.json();assert.equal(body.state,'available')
+ assert.equal(body.items.length,1)
+ const overview=body.items[0]
+ for(const key of ['custodyCount','activeSubscriptions','pendingAudit'])assert.match(overview[key],/^\d+$/)
+ assert.equal(overview.providerEvidence,'not-observed')
+ assert.equal(typeof overview.dispatchPaused,'boolean')
+ assert.equal(typeof overview.deliveryCounts,'object')
+})
+test('ordinary local reader cookie session, invalid credential precedence and sign-out',async()=>{
+ const signIn=await fetch(base+'/api/mq/session',{method:'POST',headers:{origin:base,'content-type':'application/json'},body:JSON.stringify({role:'reader'})})
+ assert.equal(signIn.status,200)
+ const setCookie=signIn.headers.get('set-cookie');assert.ok(setCookie)
+ assert.match(setCookie,/HttpOnly/i);assert.match(setCookie,/SameSite=Strict/i)
+ const cookie=setCookie.split(';')[0]
+ const session=await fetch(base+'/api/mq/session',{headers:{cookie}})
+ assert.equal(session.status,200);assert.equal((await session.json()).canControl,false)
+ assert.equal((await fetch(base+'/api/mq/history',{headers:{cookie,authorization:'Bearer '+'0'.repeat(64)}})).status,403)
+ assert.equal((await fetch(base+'/api/mq/control',{method:'POST',headers:{cookie,origin:base,'content-type':'application/json'},body:JSON.stringify({action:'dispatch-pause'})})).status,403)
+ assert.equal((await fetch(base+'/api/mq/session',{method:'DELETE',headers:{cookie,origin:'http://example.invalid'}})).status,403)
+ assert.equal((await fetch(base+'/api/mq/session',{method:'DELETE',headers:{cookie,origin:base}})).status,200)
+ assert.equal((await fetch(base+'/api/mq/session',{headers:{cookie}})).status,403)
+})
+test('cross-origin and invalid-role sign-in denied',async()=>{
+ for(const [origin,role,status] of [['http://example.invalid','operator',403],[base,'outsider',400]]){
+  const r=await fetch(base+'/api/mq/session',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({role})})
+  assert.equal(r.status,status)
+ }
+})
