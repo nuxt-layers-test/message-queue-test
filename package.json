@@ -20,7 +20,9 @@
     "test:http": "node --test tests/http.test.mjs",
     "test:browser": "node scripts/browser.mjs",
     "test:browser:install": "node scripts/browser.mjs install",
-    "dev:session": "node scripts/init-session.mjs"
+    "dev:session": "node scripts/init-session.mjs",
+    "dev:browser": "node scripts/browser.mjs interactive",
+    "dev:browser:install": "node scripts/browser.mjs install-headed"
   },
   "dependencies": {
     "@nuxt-layers/message-queue": "github:nuxt-layers/message-queue#85f04bf7453e21247cfed359b4ea2c11d6678209",
