@@ -1,10 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {qualifiedClock} from '../server/utils/qualified-clock.ts'
 import {createFixture,operator,worker} from '../server/utils/fixture.ts'
 import {tenant} from '../shared/fixture-ids.ts'
 test('independent durable source, custody, two consumer effects and scope isolation',async()=>{
  const f=createFixture()
  try{
+  const reading=await qualifiedClock.now();assert.ok(reading,'Infrastructure UTC must be qualified')
+  assert.match(reading.evidenceId,/^desktop-utc-v2:sha256:[a-f0-9]{64}$/)
   await f.subscribe('fixture-a');await f.subscribe('fixture-b')
   const rolled=await f.createSource(undefined,false)
   assert.deepEqual(await f.queue.handoff(worker,f.outbox(rolled.event.eventId)),{state:'empty'})
@@ -15,20 +18,22 @@ test('independent durable source, custody, two consumer effects and scope isolat
   const second=await f.queue.handoff(worker,f.outbox(id))
   assert.deepEqual(second,first.receipt)
   assert.deepEqual(await f.queue.handoff(worker,f.outbox(id)),{state:'empty'})
-  const deadline=Date.now()+15000
+  assert.match(claim.event.occurredAt.evidenceId,/^desktop-utc-v2:sha256:[a-f0-9]{64}$/)
+  const deadline=performance.now()+15000
   let counts=[0,0]
   do{
    await f.queue.dispatchOne(worker)
    counts=await Promise.all([f.a.query('SELECT count(*)::int AS n FROM mq_test_consumer_a.intake WHERE event_id=$1',[id]),f.b.query('SELECT count(*)::int AS n FROM mq_test_consumer_b.intake WHERE event_id=$1',[id])].map(async p=>(await p).rows[0].n as number))
    if(counts.every(n=>n===1))break
    await new Promise(r=>setTimeout(r,250))
-  }while(Date.now()<deadline)
+  }while(performance.now()<deadline)
   assert.deepEqual(counts,[1,1])
   const h=await f.queue.history(operator,tenant,'deliveries',null,100)
   assert.equal(h.state,'available')
   if(h.state!=='available')assert.fail()
+  assert.match(h.observedAt.evidenceId,/^desktop-utc-v2:sha256:[a-f0-9]{64}$/)
   const rows=h.items.filter(x=>x.eventId===id)
-  assert.equal(rows.length,2);assert.ok(rows.every(x=>x.state==='acknowledged'&&!('payload' in x)))
+  assert.equal(rows.length,2);assert.ok(rows.every(x=>x.state==='acknowledged'&&!('payload' in x)&&typeof x.clockEvidence==='string'&&/^desktop-utc-v2:sha256:[a-f0-9]{64}$/.test(x.clockEvidence)))
   assert.notEqual(rows[0]?.deliveryId,rows[1]?.deliveryId)
   assert.deepEqual(await f.queue.history(operator,'other-tenant','deliveries'),{state:'refused'})
   assert.deepEqual(await f.queue.history({role:'outsider',tenantId:tenant},tenant,'deliveries'),{state:'refused'})
