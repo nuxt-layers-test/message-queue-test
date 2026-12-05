@@ -14,7 +14,7 @@
     "build": "nuxt build",
     "typecheck": "nuxt typecheck",
     "postinstall": "nuxt prepare",
-    "test:headless": "tsx --test tests/headless.test.ts",
+    "test:headless": "tsx --test tests/headless.test.ts tests/clock.test.ts",
     "test:postgres": "tsx --test tests/postgres.test.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "test:http": "node --test tests/http.test.mjs",
@@ -25,13 +25,15 @@
     "dev:browser:install": "node scripts/browser.mjs install-headed"
   },
   "dependencies": {
-    "@nuxt-layers/message-queue": "github:nuxt-layers/message-queue#e87bffd24001a45f092240934a37247a94c673d2",
+    "@nuxt-layers/message-queue": "github:nuxt-layers/message-queue#93b3b60eaa9358b00d4ee9bf67323712c138950c",
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#33c17c1d6457ccf5a1e1d32aaac0766c54c993a9",
     "@nuxt-layers/error-normalisation": "github:nuxt-layers/error-normalisation#0f9b3c3eb33f63113232e470ea3c896a07037191",
     "nuxt": "4.7.1",
     "vue": "3.5.46",
     "vue-router": "5.6.0",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "@nuxt-layers/clock": "github:nuxt-layers/clock#292a94d28bc7bd3c8003796a4436d588750ce5f3",
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
