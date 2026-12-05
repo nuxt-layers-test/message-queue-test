@@ -98,3 +98,61 @@ test('abrupt worker exit after independent commit recovers the same delivery wit
   assert.match(String(attempts[0]?.finishEvidence),/^desktop-utc-v2:sha256:[a-f0-9]{64}$/)
  }finally{await f.close()}
 })
+
+test('lost custody and acknowledgement responses reconcile against committed PostgreSQL state',{timeout:45000},async()=>{
+ let eventId='',deliveryId='',lostCustody=false,lostFinish=false
+ const f=createFixture(undefined,(statement,values)=>{
+  if(!lostCustody&&eventId&&statement.includes('message_queue.accept_committed(')&&JSON.parse(String(values[0])).event.eventId===eventId){
+   lostCustody=true;throw Error('fixture lost committed custody response')
+  }
+  if(!lostFinish&&deliveryId&&statement.includes('message_queue.finish_attempt(')&&values[0]===deliveryId){
+   lostFinish=true;throw Error('fixture lost committed acknowledgement response')
+  }
+ })
+ try{
+  await f.subscribe('fixture-a');await f.subscribe('fixture-b')
+  const claim=await f.createSource();eventId=claim.event.eventId
+  assert.equal((await f.queue.handoff(worker,f.outbox(eventId))).state,'unknown')
+  assert.ok(lostCustody)
+  assert.equal((await f.source.query('SELECT receipt FROM mq_test_producer.outbox WHERE event_id=$1',[eventId])).rows[0]?.receipt,null)
+  const h=await f.queue.queryHistory(operator,tenant,'custody',null,{search:eventId},100)
+  assert.equal(h.state,'available')
+  if(h.state!=='available')assert.fail()
+  const custody=h.items.filter(x=>x.eventId===eventId)
+  assert.equal(custody.length,1)
+  const reconciled=await f.queue.handoff(worker,f.outbox(eventId))
+  assert.equal(reconciled.state,'accepted')
+  if(reconciled.state!=='accepted')assert.fail()
+  assert.equal(reconciled.transportId,custody[0]?.transportId)
+  assert.deepEqual(await f.queue.handoff(worker,f.outbox(eventId)),{state:'empty'})
+  const rows=async()=>{
+   const h=await f.queue.queryHistory(operator,tenant,'deliveries',null,{search:eventId},100)
+   assert.equal(h.state,'available')
+   if(h.state!=='available')assert.fail()
+   return h.items.filter(x=>x.eventId===eventId)
+  }
+  const initial=await rows()
+  assert.equal(initial.length,2)
+  deliveryId=String(initial[0]?.deliveryId)
+  let observedUnknown=false
+  const deadline=performance.now()+15000
+  do{
+   const wasLost=lostFinish
+   const result=await f.queue.dispatchOne(worker)
+   if(!wasLost&&lostFinish){
+    assert.equal(result.state,'unknown')
+    observedUnknown=true
+    assert.equal((await rows()).find(x=>x.deliveryId===deliveryId)?.state,'acknowledged')
+   }
+   if((await rows()).every(x=>x.state==='acknowledged'))break
+   await new Promise(r=>setTimeout(r,100))
+  }while(performance.now()<deadline)
+  assert.ok(lostFinish&&observedUnknown,'Lost response must not be reported as successful acknowledgement')
+  const final=await rows()
+  assert.equal(final.length,2)
+  assert.ok(final.every(x=>x.state==='acknowledged'&&x.attempts===1))
+  for(const [pool,schema] of [[f.a,'mq_test_consumer_a'],[f.b,'mq_test_consumer_b']] as const){
+   assert.equal((await pool.query(`SELECT count(*)::int AS n FROM ${schema}.intake WHERE event_id=$1`,[eventId])).rows[0]?.n,1)
+  }
+ }finally{await f.close()}
+})
