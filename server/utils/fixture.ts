@@ -1,13 +1,12 @@
 import {randomUUID} from 'node:crypto'
-import {composeMessageQueue,type Claim,type Accepted,type RuntimeSql,type Envelope,type Lease,type Control,type QualifiedTime} from '@nuxt-layers/message-queue/server'
+import {qualifiedClock} from './qualified-clock.ts'
+import {composeMessageQueue,type Claim,type Accepted,type RuntimeSql,type Envelope,type Lease,type Control} from '@nuxt-layers/message-queue/server'
 import {sourceOutbox} from '@nuxt-layers/message-queue/outbox'
 import {ownerPool} from './owner-connection'
 import {tenant,producer,consumerIds} from '../../shared/fixture-ids'
 export type Subject = {role:'operator'|'reader'|'outsider'|'worker';tenantId:string}
 export const operator:Subject={role:'operator',tenantId:tenant}
 export const worker:Subject={role:'worker',tenantId:tenant}
-// Explicitly synthetic local evidence: not a claim of authoritative UTC assurance.
-export function fixtureTime():QualifiedTime{return {instant:new Date().toISOString(),quality:'qualified',evidenceId:'synthetic-local-acceptance-only'}}
 export function createFixture(){
  const mq=ownerPool('message_queue'),source=ownerPool('mq_test_producer'),a=ownerPool('mq_test_consumer_a'),b=ownerPool('mq_test_consumer_b')
  const sql:RuntimeSql={async query(statement,values){const r=await mq.query(statement,[...values]);return {rows:r.rows}}}
@@ -16,7 +15,7 @@ export function createFixture(){
   const row=await source.query('SELECT claim=$2::jsonb AS exact FROM mq_test_producer.outbox WHERE event_id=$1',[claim.event.eventId,JSON.stringify(claim)])
   return row.rows[0]?.exact===true
  }
- const queue=composeMessageQueue<Subject>({sql,clock:{now:async()=>fixtureTime()},intake:s=>({permits:async claim=>allowed(s,claim.event.tenantId)&&s.role==='worker'&&claim.event.producerId===producer&&claim.event.eventType==='fixture.created'&&claim.event.schemaVersion===1&&claim.event.classification==='internal'&&await committed(claim)}),authority:{
+ const queue=composeMessageQueue<Subject>({sql,clock:qualifiedClock,intake:s=>({permits:async claim=>allowed(s,claim.event.tenantId)&&s.role==='worker'&&claim.event.producerId===producer&&claim.event.eventType==='fixture.created'&&claim.event.schemaVersion===1&&claim.event.classification==='internal'&&await committed(claim)}),authority:{
   dispatch:async(s,l)=>s.role==='worker'&&allowed(s,l.tenantId)&&consumerIds.some(id=>id===l.consumerId),
   history:async(s,t)=>allowed(s,t),
   control:async(s,c)=>s.role==='operator'&&allowed(s,c.tenantId)&&c.actorId==='fixture-operator'&&c.policyRevision==='fixture-v1'&&(c.action!=='subscription-put'||consumerIds.some(id=>id===c.consumerId)&&c.producerId===producer&&c.eventType==='fixture.created'&&c.schemaVersion===1&&c.classification==='internal')
@@ -35,9 +34,9 @@ export function createFixture(){
    }catch{await client.query('ROLLBACK');return 'unknown'}finally{client.release()}
   }}
  }}})
- function claimFor(eventId:string):Claim{return {checkpoint:eventId,commitmentEvidence:'fixture:'+eventId,event:{tenantId:tenant,producerId:producer,eventId,eventType:'fixture.created',schemaVersion:1,resourceId:eventId,resourceRevision:'1',correlationId:eventId,occurredAt:fixtureTime(),classification:'internal',payload:{value:'synthetic'}}}}
+ async function claimFor(eventId:string):Promise<Claim>{const occurredAt=await qualifiedClock.now();if(!occurredAt)throw Error('Current infrastructure UTC qualification required before source commit');return {checkpoint:eventId,commitmentEvidence:'fixture:'+eventId,event:{tenantId:tenant,producerId:producer,eventId,eventType:'fixture.created',schemaVersion:1,resourceId:eventId,resourceRevision:'1',correlationId:eventId,occurredAt,classification:'internal',payload:{value:'synthetic'}}}}
  async function createSource(eventId=randomUUID(),commit=true){
-  const claim=claimFor(eventId),client=await source.connect()
+  const claim=await claimFor(eventId),client=await source.connect()
   try{
    await client.query('BEGIN')
    await client.query('INSERT INTO mq_test_producer.business_record VALUES($1,$2::jsonb)',[eventId,JSON.stringify(claim.event.payload)])
