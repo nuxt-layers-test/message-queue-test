@@ -11,7 +11,7 @@ test('anonymous and incorrect token denied',async()=>{
 test('operator sees authorised, payload-free qualified history',async()=>{
  const res=await fetch(base+'/api/mq/history?kind=deliveries',{headers})
  assert.equal(res.status,200);assert.equal(res.headers.get('cache-control'),'no-store')
- const body=await res.json();assert.equal(body.state,'available');assert.equal(body.observedAt.quality,'qualified');assert.ok(body.items.every(x=>!('payload' in x)&&!('envelope' in x)))
+ const body=await res.json();assert.equal(body.state,'available');assert.equal(body.observedAt.quality,'qualified');assert.match(body.observedAt.evidenceId,/^desktop-utc-v2:sha256:[a-f0-9]{64}$/);assert.ok(body.items.every(x=>!('payload' in x)&&!('envelope' in x)))
 })
 test('reader cannot mutate; cross-origin mutation denied',async()=>{
  const request={method:'POST',body:JSON.stringify({action:'dispatch-pause',targetId:'dispatch',requestId:'fixture-deny',reason:'test',expectedRevision:0})}
