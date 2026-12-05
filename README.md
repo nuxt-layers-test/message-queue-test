@@ -1,6 +1,6 @@
 # Message Queue independent acceptance
 
-Local-only independent consumer host, derived selectively from application-test-template baseline 6c4b4984c97b001a341e0a245e59d68f3568512e. Message Queue pinned to e87bffd24001a45f092240934a37247a94c673d2. No Temporal Gateway, Logging or Audit implementation dependency.
+Local-only independent consumer host, derived selectively from application-test-template baseline 6c4b4984c97b001a341e0a245e59d68f3568512e. Message Queue pinned to 93b3b60eaa9358b00d4ee9bf67323712c138950c. No Temporal Gateway, Logging or Audit implementation dependency.
 
 ## Local setup
 
@@ -55,6 +55,6 @@ The full headed Chromium build is required only for the optional Playwright laun
 
 ## Evidence boundary
 
-Source business data/outbox and both consumers have separate database identities and schemas. The independent database test verifies actual committed effects, source rollback, interrupted checkpoint reconciliation, two independent delivery acknowledgements and cross-owner denial. HTTP/browser tests exercise the artefact-owned presentation and server permissions. The current local Clock and identity fixtures are explicitly synthetic, not evidence of actual Clock/IAM conformance. No production deployment or security certification.
+Source business data/outbox and both consumers have separate database identities and schemas. The independent database test verifies actual committed effects, source rollback, interrupted checkpoint reconciliation, two independent delivery acknowledgements and cross-owner denial. HTTP/browser tests exercise the artefact-owned presentation and server permissions. The identity fixture remains synthetic. All real database/HTTP/browser operations now require the accepted Clock package and the infrastructure desktop UTC v2 qualification policy. Before executing them, verify current UTC qualification using the infrastructure repository's verify-desktop-utc.ps1. Missing, stale, mismatched or untrusted evidence denies the time-sensitive operation; no synthetic fallback. The evidence ID is a SHA-256 fingerprint of the exact validated snapshot, not a durable evidence archive. Previously stored synthetic history remains unchanged and is not retroactively qualified. Headless Clock policy tests use explicitly synthetic snapshots only. No production deployment or security certification.
 
-Remaining acceptance: authoritative UTC and Configuration composition, real crash/lost acknowledgement recovery, retry exhaustion, quarantine/replay against committed database transactions, provider recovery and retention/legal holds, and final application-test-template integration. The harness is draft until executed locally and the corresponding implementation gaps are closed.
+Remaining acceptance: execute real UTC qualification acceptance locally; Configuration composition, real crash/lost acknowledgement recovery, retry exhaustion, quarantine/replay against committed database transactions, provider recovery and retention/legal holds, and final application-test-template integration. The harness is draft until executed locally and the corresponding implementation gaps are closed.
