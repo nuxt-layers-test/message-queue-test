@@ -3,7 +3,8 @@ import ts from 'typescript'
 // Independent local-only acceptance host; no public deployment.
 export default defineNuxtConfig({
  compatibilityDate:'2025-07-15',
- extends:['@nuxt-layers/theme-manager','@nuxt-layers/message-queue'],
+ extends:['@nuxt-layers/theme-manager','@nuxt-layers/ui','@nuxt-layers/message-queue'],
+ css:['~/assets/css/capabilities.css'],
  // Clock is consumed headlessly. Nitro must compile its source exports even
  // when pnpm resolves them inside node_modules rather than a Nuxt layer.
  nitro:{
