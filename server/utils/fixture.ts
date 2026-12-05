@@ -7,7 +7,8 @@ import {tenant,producer,consumerIds} from '../../shared/fixture-ids'
 export type Subject = {role:'operator'|'reader'|'outsider'|'worker';tenantId:string}
 export const operator:Subject={role:'operator',tenantId:tenant}
 export const worker:Subject={role:'worker',tenantId:tenant}
-export function createFixture(){
+/** Test-only interruption hook; production consumers do not receive this hook. */
+export function createFixture(afterIntake?:(lease:Lease,event:Envelope)=>void){
  const mq=ownerPool('message_queue'),source=ownerPool('mq_test_producer'),a=ownerPool('mq_test_consumer_a'),b=ownerPool('mq_test_consumer_b')
  const sql:RuntimeSql={async query(statement,values){const r=await mq.query(statement,[...values]);return {rows:r.rows}}}
  const allowed=(s:Subject,t:string)=>s.tenantId===tenant&&t===tenant&&s.role!=='outsider'
@@ -31,7 +32,7 @@ export function createFixture(){
     await client.query(`INSERT INTO ${schema}.intake(tenant_id,producer_id,event_id,envelope) VALUES($1,$2,$3,$4::jsonb) ON CONFLICT DO NOTHING`,[event.tenantId,event.producerId,event.eventId,JSON.stringify(event)])
     const r=await client.query(`SELECT envelope=$4::jsonb AS exact FROM ${schema}.intake WHERE tenant_id=$1 AND producer_id=$2 AND event_id=$3`,[event.tenantId,event.producerId,event.eventId,JSON.stringify(event)])
     if(r.rows[0]?.exact!==true){await client.query('ROLLBACK');return 'quarantined'}
-    await client.query('COMMIT');return 'acknowledged'
+    await client.query('COMMIT');afterIntake?.(_lease,event);return 'acknowledged'
    }catch{await client.query('ROLLBACK');return 'unknown'}finally{client.release()}
   }}
  }}})
