@@ -8,9 +8,9 @@ export type Subject = {role:'operator'|'reader'|'outsider'|'worker';tenantId:str
 export const operator:Subject={role:'operator',tenantId:tenant}
 export const worker:Subject={role:'worker',tenantId:tenant}
 /** Test-only interruption hook; production consumers do not receive this hook. */
-export function createFixture(afterIntake?:(lease:Lease,event:Envelope)=>void){
+export function createFixture(afterIntake?:(lease:Lease,event:Envelope)=>void,afterCommit?:(statement:string,values:readonly unknown[])=>void){
  const mq=ownerPool('message_queue'),source=ownerPool('mq_test_producer'),a=ownerPool('mq_test_consumer_a'),b=ownerPool('mq_test_consumer_b')
- const sql:RuntimeSql={async query(statement,values){const r=await mq.query(statement,[...values]);return {rows:r.rows}}}
+ const sql:RuntimeSql={async query(statement,values){const r=await mq.query(statement,[...values]);afterCommit?.(statement,values);return {rows:r.rows}}}
  const allowed=(s:Subject,t:string)=>s.tenantId===tenant&&t===tenant&&s.role!=='outsider'
  const committed=async(claim:Claim)=>{
   const row=await source.query('SELECT claim=$2::jsonb AS exact FROM mq_test_producer.outbox WHERE event_id=$1',[claim.event.eventId,JSON.stringify(claim)])
