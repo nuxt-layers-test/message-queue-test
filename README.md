@@ -1,6 +1,6 @@
 # Message Queue independent acceptance
 
-Local-only independent consumer host, derived selectively from application-test-template baseline 6c4b4984c97b001a341e0a245e59d68f3568512e. Message Queue presentation candidate pinned to 2aaf7dbf129f849de4800b58fed5a62bc95d297d; UI pinned to 2b6bdb6f769c70a561efc74c09a9f9103105f69a. After independent acceptance, replace the candidate with the canonical squash-merged Message Queue revision and regenerate the frozen lockfile. The host composes first-party UI once through Nuxt, with Theme Manager semantic CSS. No Temporal Gateway, Logging or Audit implementation dependency.
+Local-only independent consumer host, derived selectively from application-test-template baseline 6c4b4984c97b001a341e0a245e59d68f3568512e. Message Queue presentation candidate pinned to 5852af28f84600521c4c5e1464f7d34f3109d44e; UI pinned to 2b6bdb6f769c70a561efc74c09a9f9103105f69a. After independent acceptance, replace the candidate with the canonical squash-merged Message Queue revision and regenerate the frozen lockfile. The host composes first-party UI once through Nuxt, with Theme Manager semantic CSS. No Temporal Gateway, Logging or Audit implementation dependency.
 
 ## Local setup
 
