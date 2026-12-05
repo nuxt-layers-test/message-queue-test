@@ -18,6 +18,7 @@ export function createFixture(){
  const queue=composeMessageQueue<Subject>({sql,clock:qualifiedClock,intake:s=>({permits:async claim=>allowed(s,claim.event.tenantId)&&s.role==='worker'&&claim.event.producerId===producer&&claim.event.eventType==='fixture.created'&&claim.event.schemaVersion===1&&claim.event.classification==='internal'&&await committed(claim)}),authority:{
   dispatch:async(s,l)=>s.role==='worker'&&allowed(s,l.tenantId)&&consumerIds.some(id=>id===l.consumerId),
   history:async(s,t)=>allowed(s,t),
+  exportHistory:async(s,t)=>s.role==='operator'&&allowed(s,t)?{actorId:'fixture-operator',policyRevision:'fixture-v1'}:null,
   control:async(s,c)=>s.role==='operator'&&allowed(s,c.tenantId)&&c.actorId==='fixture-operator'&&c.policyRevision==='fixture-v1'&&(c.action!=='subscription-put'||consumerIds.some(id=>id===c.consumerId)&&c.producerId===producer&&c.eventType==='fixture.created'&&c.schemaVersion===1&&c.classification==='internal')
  },consumers:{resolve:async(l:Lease)=>{
   const pool=l.consumerId==='fixture-a'?a:l.consumerId==='fixture-b'?b:null
