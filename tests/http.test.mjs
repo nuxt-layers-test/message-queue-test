@@ -23,14 +23,18 @@ test('browser cannot inject tenant or actor claims',async()=>{
  const res=await fetch(base+'/api/mq/control',{method:'POST',headers:{...headers,origin:base,'content-type':'application/json'},body:JSON.stringify({action:'replay',tenantId:'foreign'})});assert.equal(res.status,400)
 })
 
-test('overview returns scoped aggregate and does not claim provider health',async()=>{
+test('overview returns scoped provider observation and bounded policy without claiming worker health',async()=>{
  const res=await fetch(base+'/api/mq/history?kind=overview',{headers})
  assert.equal(res.status,200)
  const body=await res.json();assert.equal(body.state,'available')
  assert.equal(body.items.length,1)
  const overview=body.items[0]
  for(const key of ['custodyCount','activeSubscriptions','pendingAudit'])assert.match(overview[key],/^\d+$/)
- assert.equal(overview.providerEvidence,'not-observed')
+ assert.equal(overview.providerEvidence,'pointer-check-passed')
+ assert.match(overview.configurationRevision,/^\d+$/)
+ assert.equal(typeof overview.configurationSourceRevision,'string')
+ assert.equal(typeof overview.capacityLimits.maxAttempts,'number')
+ assert.ok(overview.capacityLimits.maxAttempts<=5)
  assert.equal(typeof overview.dispatchPaused,'boolean')
  assert.equal(typeof overview.deliveryCounts,'object')
 })
