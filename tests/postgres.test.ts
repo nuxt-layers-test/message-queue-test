@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {execFile} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
 import {qualifiedClock} from '../server/utils/qualified-clock.ts'
 import {createFixture,operator,worker} from '../server/utils/fixture.ts'
 import {tenant} from '../shared/fixture-ids.ts'
@@ -40,5 +42,59 @@ test('independent durable source, custody, two consumer effects and scope isolat
   for(const [pool,sql] of [[f.source,'SELECT * FROM message_queue.custody'],[f.a,'SELECT * FROM mq_test_consumer_b.intake'],[f.b,'SELECT * FROM mq_test_producer.outbox'],[f.mq,'SELECT * FROM pgmq.q_nl_message_queue_delivery']] as const){
    await assert.rejects(pool.query(sql),{code:'42501'})
   }
+ }finally{await f.close()}
+})
+
+test('abrupt worker exit after independent commit recovers the same delivery without duplicate effect',{timeout:100000},async()=>{
+ const f=createFixture()
+ try{
+  await f.subscribe('fixture-a');await f.subscribe('fixture-b')
+  const claim=await f.createSource(),id=claim.event.eventId
+  assert.equal((await f.queue.handoff(worker,f.outbox(id))).state,'accepted')
+  const deliveryRows=async()=>{
+   const h=await f.queue.queryHistory(operator,tenant,'deliveries',null,{search:id},100)
+   assert.equal(h.state,'available')
+   if(h.state!=='available')assert.fail()
+   return h.items.filter(x=>x.eventId===id)
+  }
+  const effects=async()=>Promise.all([
+   f.a.query('SELECT count(*)::int AS n FROM mq_test_consumer_a.intake WHERE event_id=$1',[id]),
+   f.b.query('SELECT count(*)::int AS n FROM mq_test_consumer_b.intake WHERE event_id=$1',[id])
+  ].map(async p=>(await p).rows[0].n as number))
+  // Separate OS process; exit bypasses finally, pool shutdown and transport finish.
+  await new Promise<void>((resolve,reject)=>{
+   execFile(process.execPath,['--import','tsx',fileURLToPath(new URL('./support/interrupted-worker.ts',import.meta.url)),id],{timeout:25000},error=>{
+    if(error?.code===73)resolve()
+    else reject(new Error('Worker did not interrupt at the committed-intake boundary: '+String(error?.code??'normal exit')))
+   })
+  })
+  const initial=await deliveryRows()
+  assert.equal(initial.length,2)
+  const interrupted=initial.find(x=>x.state==='leased')
+  assert.ok(interrupted,'Interrupted attempt must remain leased, not acknowledged')
+  assert.equal(initial.filter(x=>x.state==='leased').length,1)
+  assert.deepEqual((await effects()).sort(),[0,1])
+  const deliveryId=String(interrupted.deliveryId)
+  const deadline=performance.now()+65000
+  let rows=initial
+  do{
+   await f.queue.dispatchOne(worker)
+   rows=await deliveryRows()
+   if(rows.length===2&&rows.every(x=>x.state==='acknowledged'))break
+   await new Promise(r=>setTimeout(r,250))
+  }while(performance.now()<deadline)
+  assert.equal(rows.length,2)
+  assert.ok(rows.every(x=>x.state==='acknowledged'),'Both original deliveries must recover')
+  assert.deepEqual(await effects(),[1,1])
+  assert.deepEqual(rows.map(x=>x.deliveryId).sort(),initial.map(x=>x.deliveryId).sort())
+  const h=await f.queue.queryHistory(operator,tenant,'attempts',null,{search:deliveryId},100)
+  assert.equal(h.state,'available')
+  if(h.state!=='available')assert.fail()
+  const attempts=h.items.filter(x=>x.deliveryId===deliveryId).sort((a,b)=>Number(a.ordinal)-Number(b.ordinal))
+  assert.ok(attempts.length>=2)
+  assert.equal(attempts[0]?.outcome,'unknown')
+  assert.equal(attempts.at(-1)?.outcome,'acknowledged')
+  assert.notEqual(attempts[0]?.attemptId,attempts.at(-1)?.attemptId)
+  assert.match(String(attempts[0]?.finishEvidence),/^desktop-utc-v2:sha256:[a-f0-9]{64}$/)
  }finally{await f.close()}
 })
