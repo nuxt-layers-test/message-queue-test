@@ -11,7 +11,7 @@ test('anonymous and incorrect token denied',async()=>{
 test('operator sees authorised, payload-free qualified history',async()=>{
  const res=await fetch(base+'/api/mq/history?kind=deliveries',{headers})
  assert.equal(res.status,200);assert.equal(res.headers.get('cache-control'),'no-store')
- const body=await res.json();assert.equal(body.state,'available');assert.equal(body.observedAt.quality,'qualified');assert.ok(body.items.every(x=>!('payload' in x)&&!('envelope' in x)))
+ const body=await res.json();assert.equal(body.state,'available');assert.equal(body.observedAt.quality,'qualified');assert.match(body.observedAt.evidenceId,/^desktop-utc-v2:sha256:[a-f0-9]{64}$/);assert.ok(body.items.every(x=>!('payload' in x)&&!('envelope' in x)))
 })
 test('reader cannot mutate; cross-origin mutation denied',async()=>{
  const request={method:'POST',body:JSON.stringify({action:'dispatch-pause',targetId:'dispatch',requestId:'fixture-deny',reason:'test',expectedRevision:0})}
@@ -52,5 +52,28 @@ test('cross-origin and invalid-role sign-in denied',async()=>{
  for(const [origin,role,status] of [['http://example.invalid','operator',403],[base,'outsider',400]]){
   const r=await fetch(base+'/api/mq/session',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({role})})
   assert.equal(r.status,status)
+ }
+})
+
+test('global authorised history filters before pagination',async()=>{
+ const res=await fetch(base+'/api/mq/history?kind=deliveries&search=fixture-b&state=acknowledged',{headers})
+ assert.equal(res.status,200);const data=await res.json();assert.equal(data.state,'available');assert.ok(data.items.length>0)
+ assert.ok(data.items.every(x=>x.consumerId==='fixture-b'&&x.state==='acknowledged'&&!('payload' in x)))
+})
+test('native export rejects anonymous, reader, cross-origin and forged tenant requests',async()=>{
+ const request={kind:'subscriptions',format:'json',scope:'all'}
+ const send=(h,body=request)=>fetch(base+'/api/mq/export',{method:'POST',headers:{origin:base,'content-type':'application/json',...h},body:JSON.stringify(body)})
+ for(const h of [{},{authorization:'Bearer '+reader},{...headers,origin:'http://example.invalid'}])assert.equal((await send(h)).status,403)
+ assert.equal((await send(headers,{...request,tenantId:'other'})).status,400)
+})
+test('native JSON and CSV exports retain qualified scope and durable release intent',async()=>{
+ for(const format of ['json','csv']){
+  const r=await fetch(base+'/api/mq/export',{method:'POST',headers:{...headers,origin:base,'content-type':'application/json'},body:JSON.stringify({kind:'subscriptions',format,scope:'matching',filter:{search:'fixture-b'}})})
+  assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');const result=await r.json()
+  assert.equal(result.state,'available');assert.equal(result.rowCount,1);assert.equal(result.auditState,'pending')
+  assert.ok(result.controlId);assert.match(result.content,/fixture-b/);assert.doesNotMatch(result.content,/fixture-a|"payload"/)
+  if(format==='json'){const data=JSON.parse(result.content);assert.equal(data.metadata.completeness,'complete');assert.match(data.metadata.clockEvidence,/^desktop-utc-v2:sha256:/);assert.equal(data.items[0].subscriptionId,'fixture-b')}
+  const h=await fetch(base+'/api/mq/history?kind=controls&search='+encodeURIComponent(result.controlId),{headers});const evidence=await h.json()
+  assert.equal(evidence.items.length,1);assert.equal(evidence.items[0].action,'history-export');assert.equal(evidence.items[0].auditState,'pending')
  }
 })
