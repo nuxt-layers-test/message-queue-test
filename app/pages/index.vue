@@ -22,7 +22,7 @@ async function signOut(){try{await $fetch('/api/mq/session',{method:'DELETE'});w
 </script>
 <template>
  <div class="bg-fill-floor-default text-pen-floor-default p-step-md">
-  <div class="fixture-banner"><p>Independent acceptance · synthetic local identity and Clock evidence</p><template v-if="session"><span>{{ session.role }} · {{ session.tenantId }}</span><button type="button" class="fixture-button" @click="signOut">Sign out</button></template></div><p v-if="signOutError" role="alert">{{ signOutError }}</p>
+  <div class="fixture-banner"><p>Independent acceptance · synthetic local identity · infrastructure-qualified Clock required</p><template v-if="session"><span>{{ session.role }} · {{ session.tenantId }}</span><button type="button" class="fixture-button" @click="signOut">Sign out</button></template></div><p v-if="signOutError" role="alert">{{ signOutError }}</p>
   <div v-if="sessionState==='loading'" role="status">Checking local fixture access…</div>
   <section v-else-if="sessionState!=='ready'" class="mt-step-lg max-w-2xl rounded-control border border-edge-base-default bg-fill-base-default p-step-lg text-pen-base-default">
    <h1 class="text-title font-semibold">Message Queue</h1>
