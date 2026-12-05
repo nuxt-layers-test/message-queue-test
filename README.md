@@ -1,6 +1,6 @@
 # Message Queue independent acceptance
 
-Local-only independent consumer host, derived selectively from application-test-template baseline 6c4b4984c97b001a341e0a245e59d68f3568512e. Message Queue pinned to 93b3b60eaa9358b00d4ee9bf67323712c138950c. No Temporal Gateway, Logging or Audit implementation dependency.
+Local-only independent consumer host, derived selectively from application-test-template baseline 6c4b4984c97b001a341e0a245e59d68f3568512e. Message Queue pinned to a66dd609612b62c2931626fa3aa6682538ef1aa5. No Temporal Gateway, Logging or Audit implementation dependency.
 
 ## Local setup
 
