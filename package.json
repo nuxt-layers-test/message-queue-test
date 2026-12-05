@@ -25,7 +25,7 @@
     "dev:browser:install": "node scripts/browser.mjs install-headed"
   },
   "dependencies": {
-    "@nuxt-layers/message-queue": "github:nuxt-layers/message-queue#22509d71a674faa681d7384659f3a6f2489a70b7",
+    "@nuxt-layers/message-queue": "github:nuxt-layers/message-queue#ef0f2be4ea0e1cea73e64f36719047252018fbb5",
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#33c17c1d6457ccf5a1e1d32aaac0766c54c993a9",
     "@nuxt-layers/error-normalisation": "github:nuxt-layers/error-normalisation#0f9b3c3eb33f63113232e470ea3c896a07037191",
     "nuxt": "4.7.1",
