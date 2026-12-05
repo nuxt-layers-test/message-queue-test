@@ -13,7 +13,7 @@ export default defineNuxtConfig({
     name:'mq-clock-source-typescript',
     transform:{
      order:'pre',
-     handler(code,id){
+     handler(code:string,id:string){
       const file=id.replaceAll('\\','/')
       if(!file.includes('/node_modules/@nuxt-layers/clock/')||!file.endsWith('.ts')||file.endsWith('.d.ts'))return null
       const result=ts.transpileModule(code,{
