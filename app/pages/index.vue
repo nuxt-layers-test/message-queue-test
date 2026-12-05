@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { MessageQueueOperations as Operations } from '#components'
+import type {QueryFilter,NativeExportRequest,ExportResult} from '@nuxt-layers/message-queue/server'
 const session = ref<{role:string;tenantId:string;canControl:boolean}|null>(null)
 const sessionState = ref<'loading'|'denied'|'unavailable'|'ready'>('loading')
 onMounted(async()=>{
@@ -8,8 +9,12 @@ onMounted(async()=>{
 })
 type Kind='overview'|'subscriptions'|'deliveries'|'attempts'|'custody'|'controls'|'administration'
 type Result={state:string;items?:readonly Record<string,unknown>[];observedAt?:{instant:string;evidenceId?:string};nextCursor?:string|null}
-async function load(kind:Kind,cursor:string|null):Promise<Result>{
- try{return await $fetch<Result>('/api/mq/history',{query:{kind,...(cursor?{cursor}:{})}})}
+async function load(kind:Kind,cursor:string|null,filter:QueryFilter={}):Promise<Result>{
+ try{return await $fetch<Result>('/api/mq/history',{query:{kind,...(cursor?{cursor}:{}),...(filter.search?{search:filter.search}:{}),...(filter.state?{state:filter.state}:{})}})}
+ catch(e){return {state:(e as {statusCode?:number}).statusCode===403?'refused':'unavailable'}}
+}
+async function exportData(request:NativeExportRequest):Promise<ExportResult>{
+ try{return await $fetch<ExportResult>('/api/mq/export',{method:'POST',body:request})}
  catch(e){return {state:(e as {statusCode?:number}).statusCode===403?'refused':'unavailable'}}
 }
 async function control(request:Record<string,unknown>){
@@ -30,7 +35,7 @@ async function signOut(){try{await $fetch('/api/mq/session',{method:'DELETE'});w
    <p class="mt-step-sm">Select a local synthetic fixture identity to inspect the operational interface.</p><NuxtLink to="/sign-in" class="fixture-button">Local sign-in</NuxtLink>
   </section>
   <template v-else-if="session">
-   <Operations :load="load" :replay="session.canControl ? replay : undefined" :control="session.canControl ? control : undefined" />
+   <Operations :load="load" :query="load" :export-data="session.role==='operator' ? exportData : undefined" :replay="session.canControl ? replay : undefined" :control="session.canControl ? control : undefined" />
   </template>
  </div>
 </template>
