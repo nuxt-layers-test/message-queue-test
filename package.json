@@ -25,16 +25,16 @@
     "dev:browser:install": "node scripts/browser.mjs install-headed"
   },
   "dependencies": {
-    "@nuxt-layers/message-queue": "github:nuxt-layers/message-queue#15683b8d933a953a140eb1b464bbc2b6af0f138c",
+    "@nuxt-layers/message-queue": "github:nuxt-layers/message-queue#604641eedf6ed9597e655795a9c3e4aeb89b91fa",
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#33c17c1d6457ccf5a1e1d32aaac0766c54c993a9",
     "@nuxt-layers/error-normalisation": "github:nuxt-layers/error-normalisation#0f9b3c3eb33f63113232e470ea3c896a07037191",
     "nuxt": "4.7.1",
     "vue": "3.5.46",
     "vue-router": "5.6.0",
     "pg": "8.23.1",
-    "@nuxt-layers/clock": "github:nuxt-layers/clock#292a94d28bc7bd3c8003796a4436d588750ce5f3",
+    "@nuxt-layers/clock": "github:nuxt-layers/clock#23450c1cf7c65d820b3eb0b75a9fabd6e084da9e",
     "zod": "4.6.6",
-    "@nuxt-layers/ui": "github:nuxt-layers/ui#2b6bdb6f769c70a561efc74c09a9f9103105f69a"
+    "@nuxt-layers/ui": "github:nuxt-layers/ui#026bf19005e86bcf1496d7839c16570713aee17c"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
